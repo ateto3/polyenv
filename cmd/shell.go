@@ -1,0 +1,39 @@
+package cmd
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/abazo/polyenv/internal/config"
+	"github.com/abazo/polyenv/internal/shell"
+	"github.com/spf13/cobra"
+)
+
+var shellCmd = &cobra.Command{
+	Use:   "shell",
+	Short: "Launch a subshell with the polyenv environment active",
+	Long:  `Launch a subshell (bash/zsh) with modified PATH and environment variables from the manifest.`,
+	Run: func(cmd *cobra.Command, args []string) {
+		cfg, err := config.LoadConfig("envlock.toml")
+		if err != nil {
+			fmt.Printf("Error loading config: %v\n", err)
+			os.Exit(1)
+		}
+
+		lock, err := config.LoadLockFile("envlock.lock")
+		if err != nil {
+			fmt.Printf("Error loading lock file: %v\n", err)
+			fmt.Printf("Run 'polyenv sync' first to download tools and generate lockfile.\n")
+			os.Exit(1)
+		}
+
+		if err := shell.LaunchShell(cfg, lock); err != nil {
+			fmt.Printf("Error launching shell: %v\n", err)
+			os.Exit(1)
+		}
+	},
+}
+
+func init() {
+	rootCmd.AddCommand(shellCmd)
+}
