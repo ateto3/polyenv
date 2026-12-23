@@ -10,8 +10,9 @@ import (
 
 // PlatformSpec holds per-platform overrides for a tool.
 type PlatformSpec struct {
-	URL    string `toml:"url"`
-	SHA256 string `toml:"sha256"`
+	URL         string `toml:"url"`
+	SHA256      string `toml:"sha256"`
+	ChecksumURL string `toml:"checksum_url"`
 }
 
 // ToolSpec describes a tool in the manifest. It can be declared either as a
@@ -21,16 +22,22 @@ type PlatformSpec struct {
 //	version = "1.7.1"
 //	url = "https://example.com/jq"        # optional, overrides auto-resolution
 //	sha256 = "..."                        # optional, verified after download
+//	checksum_url = "https://.../sums"     # optional, upstream checksum manifest
+//	package = "github.com/jqlang/jq"      # optional, OSV package name for --vulns
+//	ecosystem = "Go"                      # optional, OSV ecosystem for --vulns
 //
 //	[tools.jq.platforms."linux-arm64"]
 //	url = "..."
 //	sha256 = "..."
+//	checksum_url = "..."
 type ToolSpec struct {
-	Version   string
-	URL       string
-	SHA256    string
-	Ecosystem string // optional OSV ecosystem for `polyenv audit --vulns`
-	Platforms map[string]PlatformSpec
+	Version     string
+	URL         string
+	SHA256      string
+	ChecksumURL string // optional URL of an upstream sha256 manifest for the artifact
+	Package     string // optional OSV package name (defaults to the tool name)
+	Ecosystem   string // optional OSV ecosystem for `polyenv audit --vulns`
+	Platforms   map[string]PlatformSpec
 }
 
 // UnmarshalTOML accepts either a string (version only) or a table.
@@ -49,6 +56,12 @@ func (t *ToolSpec) UnmarshalTOML(v interface{}) error {
 		if s, ok := v["sha256"].(string); ok {
 			t.SHA256 = s
 		}
+		if cu, ok := v["checksum_url"].(string); ok {
+			t.ChecksumURL = cu
+		}
+		if p, ok := v["package"].(string); ok {
+			t.Package = strings.TrimSpace(p)
+		}
 		if e, ok := v["ecosystem"].(string); ok {
 			t.Ecosystem = strings.TrimSpace(e)
 		}
@@ -66,6 +79,9 @@ func (t *ToolSpec) UnmarshalTOML(v interface{}) error {
 				if s, ok := pm["sha256"].(string); ok {
 					ps.SHA256 = s
 				}
+				if cu, ok := pm["checksum_url"].(string); ok {
+					ps.ChecksumURL = cu
+				}
 				t.Platforms[p] = ps
 			}
 		}
@@ -77,20 +93,24 @@ func (t *ToolSpec) UnmarshalTOML(v interface{}) error {
 
 // ResolvedSpec is the effective configuration for one platform.
 type ResolvedSpec struct {
-	Version string
-	URL     string
-	SHA256  string
+	Version     string
+	URL         string
+	SHA256      string
+	ChecksumURL string
 }
 
 // ForPlatform merges the base spec with the platform-specific overrides.
 func (t *ToolSpec) ForPlatform(platform string) ResolvedSpec {
-	spec := ResolvedSpec{Version: t.Version, URL: t.URL, SHA256: t.SHA256}
+	spec := ResolvedSpec{Version: t.Version, URL: t.URL, SHA256: t.SHA256, ChecksumURL: t.ChecksumURL}
 	if p, ok := t.Platforms[platform]; ok {
 		if p.URL != "" {
 			spec.URL = p.URL
 		}
 		if p.SHA256 != "" {
 			spec.SHA256 = p.SHA256
+		}
+		if p.ChecksumURL != "" {
+			spec.ChecksumURL = p.ChecksumURL
 		}
 	}
 	return spec

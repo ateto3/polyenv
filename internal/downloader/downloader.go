@@ -75,6 +75,18 @@ func GetToolURL(name, version, platform string) (string, error) {
 }
 
 func DownloadFile(url, destPath, binName string) error {
+	return downloadFile(url, destPath, binName, "")
+}
+
+// DownloadFileVerified is like DownloadFile but additionally verifies the
+// downloaded artifact against the upstream checksum manifest at
+// checksumURL (a sha256sum-style file) before extracting or installing it.
+// Pass "" as checksumURL to skip upstream verification.
+func DownloadFileVerified(url, destPath, binName, checksumURL string) error {
+	return downloadFile(url, destPath, binName, checksumURL)
+}
+
+func downloadFile(url, destPath, binName, checksumURL string) error {
 	resp, err := http.Get(url)
 	if err != nil {
 		return fmt.Errorf("failed to download: %w", err)
@@ -98,6 +110,18 @@ func DownloadFile(url, destPath, binName string) error {
 
 	if _, err := io.Copy(out, resp.Body); err != nil {
 		return fmt.Errorf("failed to write file: %w", err)
+	}
+	out.Close()
+
+	if checksumURL != "" {
+		name := artifactName(url)
+		if name == "" {
+			name = binName
+		}
+		if err := VerifyArtifactChecksum(checksumURL, tempPath, name); err != nil {
+			os.Remove(tempPath)
+			return fmt.Errorf("upstream checksum verification failed: %w", err)
+		}
 	}
 
 	switch {
@@ -240,39 +264,44 @@ func unzipFile(zipPath, destPath, binName string) error {
 	}
 	defer r.Close()
 
+	var candidates []*zip.File
 	for _, f := range r.File {
 		if f.FileInfo().IsDir() {
 			continue
 		}
-
-		if filepath.Base(f.Name) != binName {
-			continue
+		if filepath.Base(f.Name) == binName {
+			candidates = append(candidates, f)
 		}
-
-		rc, err := f.Open()
-		if err != nil {
-			return err
-		}
-
-		out, err := os.Create(destPath)
-		if err != nil {
-			rc.Close()
-			return err
-		}
-
-		if _, err := io.Copy(out, rc); err != nil {
-			rc.Close()
-			out.Close()
-			return err
-		}
-
-		rc.Close()
-		out.Close()
-
-		return nil
+	}
+	if len(candidates) == 0 {
+		return fmt.Errorf("no executable found in zip")
 	}
 
-	return fmt.Errorf("no executable found in zip")
+	// Prefer the entry whose path best matches the current platform, like
+	// untarGzFile does for tarballs bundling several architectures.
+	best := candidates[0]
+	for _, f := range candidates[1:] {
+		if scoreTarPath(f.Name) > scoreTarPath(best.Name) {
+			best = f
+		}
+	}
+
+	rc, err := best.Open()
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+
+	out, err := os.Create(destPath)
+	if err != nil {
+		return err
+	}
+
+	if _, err := io.Copy(out, rc); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
 }
 
 func CalculateSHA256(path string) (string, error) {

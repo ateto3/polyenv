@@ -6,9 +6,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// version is set at build time via -ldflags "-X .../cmd.version=<tag>".
+var version = "dev"
+
 var rootCmd = &cobra.Command{
-	Use:   "polyenv",
-	Short: "Polyglot environment manager for reproducible development",
+	Use:     "polyenv",
+	Version: version,
+	Short:   "Polyglot environment manager for reproducible development",
 	Long: `polyenv is a CLI tool for managing polyglot, reproducible environments.
 Think of it as a Python venv, but capable of isolating scripts, binaries,
 and environment variables in a single manifest without Docker.`,

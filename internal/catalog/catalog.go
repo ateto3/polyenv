@@ -14,7 +14,8 @@ import (
 type Recipe struct {
 	Description string `json:"description"`
 	Platforms   map[string]struct {
-		URL string `json:"url"`
+		URL         string `json:"url"`
+		ChecksumURL string `json:"checksum_url"`
 	} `json:"platforms"`
 }
 
@@ -61,4 +62,20 @@ func Resolve(name, version, platform string) (string, error) {
 		return "", fmt.Errorf("tool %q has an empty URL for platform %s", name, platform)
 	}
 	return strings.ReplaceAll(p.URL, "{version}", version), nil
+}
+
+// ChecksumURL returns the URL of the upstream checksum manifest for
+// name@version on platform (a sha256sum-style file covering the download
+// artifact), or "" if the recipe does not publish one. {version} is
+// substituted just like in Resolve.
+func ChecksumURL(name, version, platform string) string {
+	recipe, ok := recipes[name]
+	if !ok {
+		return ""
+	}
+	p, ok := recipe.Platforms[platform]
+	if !ok {
+		return ""
+	}
+	return strings.ReplaceAll(p.ChecksumURL, "{version}", version)
 }

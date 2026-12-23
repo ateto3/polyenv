@@ -76,6 +76,8 @@ kubectl = "1.30.0"
 helm = "3.16.4"
 ```
 
+Para `terraform`, `jq`, `kubectl`, `helm` y `node`, el catálogo también conoce la URL del manifiesto de checksums publicado por el proveedor: `sync` verifica el artefacto descargado contra él antes de instalarlo (ver *Verificación de integridad*). `yq` y `fd` no publican un formato compatible y se instalan solo con TLS + checksum del lockfile.
+
 Para herramientas fuera del catálogo, declara `url`/`sha256` explícitos en el manifiesto.
 
 ### Aislamiento con namespaces (Linux)
@@ -96,17 +98,32 @@ polyenv audit          # verifica SHA-256 de cada binario contra envlock.lock
 polyenv audit --vulns  # además consulta OSV para herramientas con 'ecosystem'
 ```
 
-Para que `--vulns` funcione, declara el ecosistema OSV de la herramienta en el manifiesto:
+La integridad se verifica en dos niveles:
+
+* **En la descarga** (`sync`): si la herramienta declara `sha256` (hash del binario extraído) o `checksum_url` (manifiesto sha256sum del artefacto), se comprueba antes de instalar. El catálogo ya incluye `checksum_url` para terraform, jq, kubectl, helm y node, así que sus descargas se validan contra los checksums oficiales del proveedor.
+* **En cada ejecución** (`shell`, `run`, `audit`): el SHA-256 del binario en el store se compara con `envlock.lock`, detectando cualquier alteración posterior.
+
+Para herramientas propias puedes apuntar `checksum_url` a un archivo con líneas `<sha256>  <archivo>` (formato sha256sum) o un hash suelto:
 
 ```toml
 [tools.mytool]
 version = "1.0.0"
-ecosystem = "Go"   # u "npm", "PyPI", etc.
+url = "https://example.com/mytool-linux-amd64"
+checksum_url = "https://example.com/mytool.SHA256SUMS"
+```
+
+Para que `--vulns` funcione, declara el ecosistema OSV de la herramienta en el manifiesto. OSV indexa por *package name*, que puede diferir del nombre del binario — usa `package` para fijarlo (por ejemplo, el module path en Go o el nombre en npm):
+
+```toml
+[tools.mytool]
+version = "1.0.0"
+ecosystem = "Go"                     # u "npm", "PyPI", etc.
+package = "github.com/example/mytool"  # opcional; por defecto usa el nombre
 ```
 
 ### GitHub Action
 
-El repositorio incluye una acción compuesta en [`action/`](./action/action.yml) para usar polyenv en CI/CD:
+El repositorio incluye una acción compuesta en [`action/`](./action/action.yml) para usar polyenv en CI/CD. El workflow [`release.yml`](./.github/workflows/release.yml) publica binarios `linux/darwin` × `amd64/arm64` en cada tag `v*`, que es lo que la acción descarga:
 
 ```yaml
 - uses: abazo/polyenv/action@v1

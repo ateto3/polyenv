@@ -21,16 +21,22 @@ terraform = "1.9.0"
 # [tools.mytool]
 # version = "1.0.0"
 # url = "https://example.com/mytool-linux-amd64"
-# sha256 = "0123abcd..."
+# sha256 = "0123abcd..."          # hash of the extracted binary (verified on every run)
+# checksum_url = "https://example.com/mytool.sha256sum"  # optional: upstream
+#                # sha256 manifest verified against the downloaded artifact
 #
-# # Optional: OSV ecosystem so `polyenv audit --vulns` can check the
-# # tool against the vulnerability database (e.g. "Go", "npm", "PyPI").
+# # Optional: OSV ecosystem + package name so `polyenv audit --vulns` can
+# # check the tool against the vulnerability database. 'package' defaults
+# # to the tool name; set it when OSV knows the tool by another name
+# # (e.g. a Go module path or an npm package name).
 # ecosystem = "Go"
+# package = "github.com/example/mytool"
 #
 # # Per-platform overrides (merged over the base spec):
 # [tools.mytool.platforms."linux-arm64"]
 # url = "https://example.com/mytool-linux-arm64"
 # sha256 = "..."
+# checksum_url = "..."
 #
 # [tools.mytool.platforms."darwin-arm64"]
 # url = "https://example.com/mytool-darwin-arm64"

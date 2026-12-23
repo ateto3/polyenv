@@ -46,6 +46,15 @@ platforms already present in the lockfile are preserved.`,
 				os.Exit(1)
 			}
 		}
+		// Snapshot the checksums recorded for this platform before they are
+		// dropped: they are the reference to detect corrupted cached binaries
+		// when the manifest does not pin an explicit sha256.
+		prevEntries := make(map[string]config.LockEntry, len(lockFile.Entries))
+		for _, e := range lockFile.Entries {
+			if e.Platform == platform {
+				prevEntries[e.Name] = e
+			}
+		}
 		lockFile.RemovePlatform(platform)
 
 		failed := false
@@ -63,6 +72,8 @@ platforms already present in the lockfile are preserved.`,
 			}
 
 			url := spec.URL
+			checksumURL := spec.ChecksumURL
+			urlFromCatalog := false
 			if url == "" && catalog.Has(name) {
 				var err error
 				url, err = catalog.Resolve(name, spec.Version, platform)
@@ -71,6 +82,10 @@ platforms already present in the lockfile are preserved.`,
 					failed = true
 					continue
 				}
+				urlFromCatalog = true
+			}
+			if checksumURL == "" && urlFromCatalog {
+				checksumURL = catalog.ChecksumURL(name, spec.Version, platform)
 			}
 			if url == "" {
 				var err error
@@ -84,11 +99,19 @@ platforms already present in the lockfile are preserved.`,
 
 			destPath := filepath.Join(storePath, name+"-"+spec.Version)
 
-			// Reuse the cached binary only if it still matches the expected checksum.
+			// Reuse the cached binary only if it still matches the expected
+			// checksum: the manifest pin if present, otherwise the checksum
+			// recorded in the previous lockfile for this platform.
+			expectedSum := spec.SHA256
+			if expectedSum == "" {
+				if prev, ok := prevEntries[name]; ok && prev.Version == spec.Version {
+					expectedSum = prev.Checksum
+				}
+			}
 			cached := false
 			if _, err := os.Stat(destPath); err == nil {
 				if sum, err := downloader.CalculateSHA256(destPath); err == nil &&
-					(spec.SHA256 == "" || sum == spec.SHA256) {
+					(expectedSum == "" || sum == expectedSum) {
 					cached = true
 				} else {
 					os.Remove(destPath)
@@ -99,7 +122,10 @@ platforms already present in the lockfile are preserved.`,
 				fmt.Printf("  Already downloaded\n")
 			} else {
 				fmt.Printf("  Downloading from %s\n", url)
-				if err := downloader.DownloadFile(url, destPath, name); err != nil {
+				if checksumURL != "" {
+					fmt.Printf("  Verifying upstream checksum (%s)\n", checksumURL)
+				}
+				if err := downloader.DownloadFileVerified(url, destPath, name, checksumURL); err != nil {
 					fmt.Printf("  Error downloading: %v\n", err)
 					failed = true
 					continue

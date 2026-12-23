@@ -2,28 +2,28 @@
   "terraform": {
     "description": "Terraform — infraestructura como código",
     "platforms": {
-      "linux-amd64":  { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_amd64.zip" },
-      "linux-arm64":  { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_arm64.zip" },
-      "darwin-amd64": { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_darwin_amd64.zip" },
-      "darwin-arm64": { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_darwin_arm64.zip" }
+      "linux-amd64":  { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_amd64.zip", "checksum_url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_SHA256SUMS" },
+      "linux-arm64":  { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_arm64.zip", "checksum_url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_SHA256SUMS" },
+      "darwin-amd64": { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_darwin_amd64.zip", "checksum_url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_SHA256SUMS" },
+      "darwin-arm64": { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_darwin_arm64.zip", "checksum_url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_SHA256SUMS" }
     }
   },
   "jq": {
     "description": "jq — procesador JSON ligero",
     "platforms": {
-      "linux-amd64":  { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-amd64" },
-      "linux-arm64":  { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-arm64" },
-      "darwin-amd64": { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-macos-amd64" },
-      "darwin-arm64": { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-macos-arm64" }
+      "linux-amd64":  { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-amd64", "checksum_url": "https://github.com/jqlang/jq/releases/download/jq-{version}/sha256sum.txt" },
+      "linux-arm64":  { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-arm64", "checksum_url": "https://github.com/jqlang/jq/releases/download/jq-{version}/sha256sum.txt" },
+      "darwin-amd64": { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-macos-amd64", "checksum_url": "https://github.com/jqlang/jq/releases/download/jq-{version}/sha256sum.txt" },
+      "darwin-arm64": { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-macos-arm64", "checksum_url": "https://github.com/jqlang/jq/releases/download/jq-{version}/sha256sum.txt" }
     }
   },
   "kubectl": {
     "description": "kubectl — CLI de Kubernetes",
     "platforms": {
-      "linux-amd64":  { "url": "https://dl.k8s.io/release/v{version}/bin/linux/amd64/kubectl" },
-      "linux-arm64":  { "url": "https://dl.k8s.io/release/v{version}/bin/linux/arm64/kubectl" },
-      "darwin-amd64": { "url": "https://dl.k8s.io/release/v{version}/bin/darwin/amd64/kubectl" },
-      "darwin-arm64": { "url": "https://dl.k8s.io/release/v{version}/bin/darwin/arm64/kubectl" }
+      "linux-amd64":  { "url": "https://dl.k8s.io/release/v{version}/bin/linux/amd64/kubectl", "checksum_url": "https://dl.k8s.io/release/v{version}/bin/linux/amd64/kubectl.sha256" },
+      "linux-arm64":  { "url": "https://dl.k8s.io/release/v{version}/bin/linux/arm64/kubectl", "checksum_url": "https://dl.k8s.io/release/v{version}/bin/linux/arm64/kubectl.sha256" },
+      "darwin-amd64": { "url": "https://dl.k8s.io/release/v{version}/bin/darwin/amd64/kubectl", "checksum_url": "https://dl.k8s.io/release/v{version}/bin/darwin/amd64/kubectl.sha256" },
+      "darwin-arm64": { "url": "https://dl.k8s.io/release/v{version}/bin/darwin/arm64/kubectl", "checksum_url": "https://dl.k8s.io/release/v{version}/bin/darwin/arm64/kubectl.sha256" }
     }
   },
   "yq": {
@@ -47,19 +47,19 @@
   "helm": {
     "description": "Helm — gestor de paquetes para Kubernetes",
     "platforms": {
-      "linux-amd64":  { "url": "https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz" },
-      "linux-arm64":  { "url": "https://get.helm.sh/helm-v{version}-linux-arm64.tar.gz" },
-      "darwin-amd64": { "url": "https://get.helm.sh/helm-v{version}-darwin-amd64.tar.gz" },
-      "darwin-arm64": { "url": "https://get.helm.sh/helm-v{version}-darwin-arm64.tar.gz" }
+      "linux-amd64":  { "url": "https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz", "checksum_url": "https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz.sha256" },
+      "linux-arm64":  { "url": "https://get.helm.sh/helm-v{version}-linux-arm64.tar.gz", "checksum_url": "https://get.helm.sh/helm-v{version}-linux-arm64.tar.gz.sha256" },
+      "darwin-amd64": { "url": "https://get.helm.sh/helm-v{version}-darwin-amd64.tar.gz", "checksum_url": "https://get.helm.sh/helm-v{version}-darwin-amd64.tar.gz.sha256" },
+      "darwin-arm64": { "url": "https://get.helm.sh/helm-v{version}-darwin-arm64.tar.gz", "checksum_url": "https://get.helm.sh/helm-v{version}-darwin-arm64.tar.gz.sha256" }
     }
   },
   "node": {
     "description": "Node.js — runtime de JavaScript",
     "platforms": {
-      "linux-amd64":  { "url": "https://nodejs.org/dist/v{version}/node-v{version}-linux-x64.tar.gz" },
-      "linux-arm64":  { "url": "https://nodejs.org/dist/v{version}/node-v{version}-linux-arm64.tar.gz" },
-      "darwin-amd64": { "url": "https://nodejs.org/dist/v{version}/node-v{version}-darwin-x64.tar.gz" },
-      "darwin-arm64": { "url": "https://nodejs.org/dist/v{version}/node-v{version}-darwin-arm64.tar.gz" }
+      "linux-amd64":  { "url": "https://nodejs.org/dist/v{version}/node-v{version}-linux-x64.tar.gz", "checksum_url": "https://nodejs.org/dist/v{version}/SHASUMS256.txt" },
+      "linux-arm64":  { "url": "https://nodejs.org/dist/v{version}/node-v{version}-linux-arm64.tar.gz", "checksum_url": "https://nodejs.org/dist/v{version}/SHASUMS256.txt" },
+      "darwin-amd64": { "url": "https://nodejs.org/dist/v{version}/node-v{version}-darwin-x64.tar.gz", "checksum_url": "https://nodejs.org/dist/v{version}/SHASUMS256.txt" },
+      "darwin-arm64": { "url": "https://nodejs.org/dist/v{version}/node-v{version}-darwin-arm64.tar.gz", "checksum_url": "https://nodejs.org/dist/v{version}/SHASUMS256.txt" }
     }
   }
 }

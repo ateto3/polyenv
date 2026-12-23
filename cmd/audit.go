@@ -60,7 +60,11 @@ in envlock.toml (e.g. ecosystem = "Go").`,
 					continue
 				}
 				spec := tool.ForPlatform(downloader.CurrentPlatform())
-				vulns, err := audit.CheckVulnerabilities(name, spec.Version, tool.Ecosystem)
+				pkgName := tool.Package
+				if pkgName == "" {
+					pkgName = name
+				}
+				vulns, err := audit.CheckVulnerabilities(pkgName, spec.Version, tool.Ecosystem)
 				if err != nil {
 					fmt.Printf("  %-15s error: %v\n", name, err)
 					continue
