@@ -8,10 +8,13 @@ import (
 
 	"github.com/abazo/polyenv/internal/config"
 	"github.com/abazo/polyenv/internal/downloader"
+	"github.com/abazo/polyenv/internal/isolate"
 	"github.com/abazo/polyenv/internal/shell"
 	"github.com/abazo/polyenv/internal/verify"
 	"github.com/spf13/cobra"
 )
+
+var isolateRun bool
 
 var runCmd = &cobra.Command{
 	Use:   "run -- <command>",
@@ -67,7 +70,17 @@ var runCmd = &cobra.Command{
 			cmdPath = binPath
 		}
 
-		execCmd := exec.Command(cmdPath, args[1:]...)
+		argv := append([]string{cmdPath}, args[1:]...)
+		if isolateRun {
+			wrapped, err := isolate.Wrap(argv, storePath)
+			if err != nil {
+				fmt.Printf("Error enabling isolation: %v\n", err)
+				os.Exit(1)
+			}
+			argv = wrapped
+		}
+
+		execCmd := exec.Command(argv[0], argv[1:]...)
 		execCmd.Stdin = os.Stdin
 		execCmd.Stdout = os.Stdout
 		execCmd.Stderr = os.Stderr
@@ -81,5 +94,6 @@ var runCmd = &cobra.Command{
 }
 
 func init() {
+	runCmd.Flags().BoolVar(&isolateRun, "isolate", false, "run inside Linux namespaces via bubblewrap (requires bwrap)")
 	rootCmd.AddCommand(runCmd)
 }

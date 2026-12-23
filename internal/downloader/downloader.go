@@ -1,7 +1,9 @@
 package downloader
 
 import (
+	"archive/tar"
 	"archive/zip"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -98,19 +100,137 @@ func DownloadFile(url, destPath, binName string) error {
 		return fmt.Errorf("failed to write file: %w", err)
 	}
 
-	if strings.HasSuffix(url, ".zip") {
+	switch {
+	case strings.HasSuffix(url, ".zip"):
 		if err := unzipFile(tempPath, destPath, binName); err != nil {
 			os.Remove(tempPath)
 			return fmt.Errorf("failed to unzip: %w", err)
 		}
 		os.Remove(tempPath)
-	} else {
+	case strings.HasSuffix(url, ".tar.gz"):
+		if err := untarGzFile(tempPath, destPath, binName); err != nil {
+			os.Remove(tempPath)
+			return fmt.Errorf("failed to untar: %w", err)
+		}
+		os.Remove(tempPath)
+	default:
 		if err := os.Rename(tempPath, destPath); err != nil {
 			return fmt.Errorf("failed to rename file: %w", err)
 		}
 	}
 
 	return nil
+}
+
+// untarGzFile extracts the executable matching binName from a .tar.gz
+// archive into destPath. Archives may bundle binaries for several
+// platforms (e.g. Helm); the entry whose path best matches the current
+// GOOS/GOARCH is preferred.
+func untarGzFile(archivePath, destPath, binName string) error {
+	match, err := findTarEntry(archivePath, binName)
+	if err != nil {
+		return err
+	}
+	if match == "" {
+		return fmt.Errorf("no executable found in archive")
+	}
+	return extractTarEntry(archivePath, match, destPath)
+}
+
+func openTarGz(archivePath string) (*tar.Reader, *os.File, error) {
+	f, err := os.Open(archivePath)
+	if err != nil {
+		return nil, nil, err
+	}
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		f.Close()
+		return nil, nil, err
+	}
+	return tar.NewReader(gz), f, nil
+}
+
+func findTarEntry(archivePath, binName string) (string, error) {
+	tr, f, err := openTarGz(archivePath)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+
+	var first, best string
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return "", err
+		}
+		if hdr.Typeflag != tar.TypeReg || filepath.Base(hdr.Name) != binName {
+			continue
+		}
+		if first == "" {
+			first = hdr.Name
+		}
+		if scoreTarPath(hdr.Name) > scoreTarPath(best) {
+			best = hdr.Name
+		}
+	}
+	if best != "" {
+		return best, nil
+	}
+	return first, nil
+}
+
+// scoreTarPath rates how well a path matches the current platform.
+func scoreTarPath(name string) int {
+	score := 0
+	lower := strings.ToLower(name)
+	if strings.Contains(lower, runtime.GOOS) {
+		score += 2
+	}
+	if strings.Contains(lower, runtime.GOARCH) {
+		score += 2
+	}
+	// Common release naming variants.
+	archAliases := map[string]string{
+		"amd64": "x86_64", "arm64": "aarch64",
+	}
+	if alias := archAliases[runtime.GOARCH]; alias != "" && strings.Contains(lower, alias) {
+		score += 1
+	}
+	return score
+}
+
+func extractTarEntry(archivePath, entryName, destPath string) error {
+	tr, f, err := openTarGz(archivePath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			return fmt.Errorf("entry %q not found in archive", entryName)
+		}
+		if err != nil {
+			return err
+		}
+		if hdr.Name != entryName {
+			continue
+		}
+
+		out, err := os.Create(destPath)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(out, tr); err != nil {
+			out.Close()
+			return err
+		}
+		return out.Close()
+	}
 }
 
 func unzipFile(zipPath, destPath, binName string) error {

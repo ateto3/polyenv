@@ -9,6 +9,7 @@ import (
 
 	"github.com/abazo/polyenv/internal/config"
 	"github.com/abazo/polyenv/internal/downloader"
+	"github.com/abazo/polyenv/internal/isolate"
 )
 
 // MergeEnv overlays local secrets (.env.local) on top of manifest env vars.
@@ -27,7 +28,7 @@ func MergeEnv(cfg *config.Config) (map[string]string, error) {
 	return env, nil
 }
 
-func LaunchShell(env map[string]string) error {
+func LaunchShell(env map[string]string, isolated bool) error {
 	storePath, err := downloader.GetStorePath()
 	if err != nil {
 		return err
@@ -56,7 +57,16 @@ func LaunchShell(env map[string]string) error {
 		return fmt.Errorf("failed to create wrapper script: %w", err)
 	}
 
-	cmd := exec.Command(scriptPath)
+	argv := []string{scriptPath}
+	if isolated {
+		wrapped, err := isolate.Wrap(argv, storePath)
+		if err != nil {
+			return err
+		}
+		argv = wrapped
+	}
+
+	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

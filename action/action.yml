@@ -1,0 +1,86 @@
+name: "polyenv"
+description: "Set up a polyglot, reproducible environment from envlock.toml in CI/CD"
+author: "abazo"
+branding:
+  icon: "package"
+  color: "purple"
+
+inputs:
+  version:
+    description: "polyenv release version to install (e.g. v0.1.0) or 'latest'"
+    required: false
+    default: "latest"
+  manifest:
+    description: "Path to the envlock.toml manifest"
+    required: false
+    default: "envlock.toml"
+  workdir:
+    description: "Working directory containing the manifest"
+    required: false
+    default: "."
+  command:
+    description: "Optional command to run inside the environment (without 'polyenv run --')"
+    required: false
+    default: ""
+  audit:
+    description: "Run 'polyenv audit' after sync"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Resolve polyenv version
+      id: version
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if [ "$INPUT_VERSION" = "latest" ]; then
+          VERSION=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/abazo/polyenv/releases/latest \
+            | grep -oP '"tag_name":\s*"\K[^"]+')
+        else
+          VERSION="$INPUT_VERSION"
+        fi
+        if [ -z "$VERSION" ]; then
+          echo "Could not resolve polyenv version" >&2
+          exit 1
+        fi
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+    - name: Download polyenv binary
+      shell: bash
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+        ARCH=$(uname -m)
+        case "$ARCH" in
+          x86_64)  ARCH="amd64" ;;
+          aarch64) ARCH="arm64" ;;
+          *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;
+        esac
+        URL="https://github.com/abazo/polyenv/releases/download/${VERSION}/polyenv_${VERSION#v}_${OS}_${ARCH}"
+        mkdir -p "$RUNNER_TEMP/polyenv-bin"
+        curl -fsSL "$URL" -o "$RUNNER_TEMP/polyenv-bin/polyenv"
+        chmod +x "$RUNNER_TEMP/polyenv-bin/polyenv"
+        echo "$RUNNER_TEMP/polyenv-bin" >> "$GITHUB_PATH"
+
+    - name: Install environment dependencies
+      shell: bash
+      working-directory: ${{ inputs.workdir }}
+      run: polyenv sync
+
+    - name: Audit environment
+      if: ${{ inputs.audit == 'true' }}
+      shell: bash
+      working-directory: ${{ inputs.workdir }}
+      run: polyenv audit
+
+    - name: Run command in environment
+      if: ${{ inputs.command != '' }}
+      shell: bash
+      working-directory: ${{ inputs.workdir }}
+      run: polyenv run -- ${{ inputs.command }}

@@ -1,0 +1,65 @@
+{
+  "terraform": {
+    "description": "Terraform — infraestructura como código",
+    "platforms": {
+      "linux-amd64":  { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_amd64.zip" },
+      "linux-arm64":  { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_arm64.zip" },
+      "darwin-amd64": { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_darwin_amd64.zip" },
+      "darwin-arm64": { "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_darwin_arm64.zip" }
+    }
+  },
+  "jq": {
+    "description": "jq — procesador JSON ligero",
+    "platforms": {
+      "linux-amd64":  { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-amd64" },
+      "linux-arm64":  { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-arm64" },
+      "darwin-amd64": { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-macos-amd64" },
+      "darwin-arm64": { "url": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-macos-arm64" }
+    }
+  },
+  "kubectl": {
+    "description": "kubectl — CLI de Kubernetes",
+    "platforms": {
+      "linux-amd64":  { "url": "https://dl.k8s.io/release/v{version}/bin/linux/amd64/kubectl" },
+      "linux-arm64":  { "url": "https://dl.k8s.io/release/v{version}/bin/linux/arm64/kubectl" },
+      "darwin-amd64": { "url": "https://dl.k8s.io/release/v{version}/bin/darwin/amd64/kubectl" },
+      "darwin-arm64": { "url": "https://dl.k8s.io/release/v{version}/bin/darwin/arm64/kubectl" }
+    }
+  },
+  "yq": {
+    "description": "yq — procesador YAML ligero",
+    "platforms": {
+      "linux-amd64":  { "url": "https://github.com/mikefarah/yq/releases/download/v{version}/yq_linux_amd64" },
+      "linux-arm64":  { "url": "https://github.com/mikefarah/yq/releases/download/v{version}/yq_linux_arm64" },
+      "darwin-amd64": { "url": "https://github.com/mikefarah/yq/releases/download/v{version}/yq_darwin_amd64" },
+      "darwin-arm64": { "url": "https://github.com/mikefarah/yq/releases/download/v{version}/yq_darwin_arm64" }
+    }
+  },
+  "fd": {
+ "description": "fd — alternativa moderna a find",
+    "platforms": {
+      "linux-amd64":  { "url": "https://github.com/sharkdp/fd/releases/download/v{version}/fd-v{version}-x86_64-unknown-linux-gnu" },
+      "linux-arm64":  { "url": "https://github.com/sharkdp/fd/releases/download/v{version}/fd-v{version}-aarch64-unknown-linux-gnu" },
+      "darwin-amd64": { "url": "https://github.com/sharkdp/fd/releases/download/v{version}/fd-v{version}-x86_64-apple-darwin" },
+      "darwin-arm64": { "url": "https://github.com/sharkdp/fd/releases/download/v{version}/fd-v{version}-aarch64-apple-darwin" }
+    }
+  },
+  "helm": {
+    "description": "Helm — gestor de paquetes para Kubernetes",
+    "platforms": {
+      "linux-amd64":  { "url": "https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz" },
+      "linux-arm64":  { "url": "https://get.helm.sh/helm-v{version}-linux-arm64.tar.gz" },
+      "darwin-amd64": { "url": "https://get.helm.sh/helm-v{version}-darwin-amd64.tar.gz" },
+      "darwin-arm64": { "url": "https://get.helm.sh/helm-v{version}-darwin-arm64.tar.gz" }
+    }
+  },
+  "node": {
+    "description": "Node.js — runtime de JavaScript",
+    "platforms": {
+      "linux-amd64":  { "url": "https://nodejs.org/dist/v{version}/node-v{version}-linux-x64.tar.gz" },
+      "linux-arm64":  { "url": "https://nodejs.org/dist/v{version}/node-v{version}-linux-arm64.tar.gz" },
+      "darwin-amd64": { "url": "https://nodejs.org/dist/v{version}/node-v{version}-darwin-x64.tar.gz" },
+      "darwin-arm64": { "url": "https://nodejs.org/dist/v{version}/node-v{version}-darwin-arm64.tar.gz" }
+    }
+  }
+}

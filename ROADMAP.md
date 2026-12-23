@@ -27,8 +27,8 @@ Mejorar la experiencia de uso y asegurar que los entornos sean idénticos en dis
 
 Dar el salto hacia la seguridad, auditoría y facilidad de adopción en equipos.
 
-* \[ \] Aislamiento real en Linux mediante *namespaces* opcionales (evitar acceso a binarios fuera del entorno).
-* \[ \] Registro/catálogo comunitario de recetas para herramientas populares (evitando escribir URLs manuales).
-* \[ \] Acción oficial de GitHub (`polyenv-action`) para integrar entornos en CI/CD en segundos.
-* \[ \] Comando `polyenv audit` para verificar que los binarios locales no han sido alterados y comprobar si hay vulnerabilidades conocidas.
+* [x] Aislamiento real en Linux mediante *namespaces* opcionales (evitar acceso a binarios fuera del entorno).
+* [x] Registro/catálogo comunitario de recetas para herramientas populares (evitando escribir URLs manuales).
+* [x] Acción oficial de GitHub (`polyenv-action`) para integrar entornos en CI/CD en segundos.
+* [x] Comando `polyenv audit` para verificar que los binarios locales no han sido alterados y comprobar si hay vulnerabilidades conocidas.
 

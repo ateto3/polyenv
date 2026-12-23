@@ -8,10 +8,12 @@ LOG_LEVEL = "info"
 
 [tools]
 # Simple form: just a version. polyenv resolves the download URL
-# automatically for known tools (terraform, jq) on linux/darwin,
-# amd64/arm64.
+# automatically from the built-in catalog (terraform, jq, kubectl, yq,
+# fd, helm, node) on linux/darwin, amd64/arm64.
 jq = "1.7.1"
 terraform = "1.9.0"
+# kubectl = "1.30.0"
+# helm = "3.16.4"
 
 # Extended form: pin the URL and/or the expected SHA-256 checksum,
 # useful for tools not in the built-in registry or private artifacts.
@@ -20,6 +22,10 @@ terraform = "1.9.0"
 # version = "1.0.0"
 # url = "https://example.com/mytool-linux-amd64"
 # sha256 = "0123abcd..."
+#
+# # Optional: OSV ecosystem so `polyenv audit --vulns` can check the
+# # tool against the vulnerability database (e.g. "Go", "npm", "PyPI").
+# ecosystem = "Go"
 #
 # # Per-platform overrides (merged over the base spec):
 # [tools.mytool.platforms."linux-arm64"]

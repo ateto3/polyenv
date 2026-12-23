@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/abazo/polyenv/internal/catalog"
 	"github.com/abazo/polyenv/internal/config"
 	"github.com/abazo/polyenv/internal/downloader"
 	"github.com/spf13/cobra"
@@ -62,11 +63,20 @@ platforms already present in the lockfile are preserved.`,
 			}
 
 			url := spec.URL
+			if url == "" && catalog.Has(name) {
+				var err error
+				url, err = catalog.Resolve(name, spec.Version, platform)
+				if err != nil {
+					fmt.Printf("  Error: %v\n", err)
+					failed = true
+					continue
+				}
+			}
 			if url == "" {
 				var err error
 				url, err = downloader.GetToolURL(name, spec.Version, platform)
 				if err != nil {
-					fmt.Printf("  Error: %v (declare 'url' in envlock.toml to use a custom source)\n", err)
+					fmt.Printf("  Error: %v (declare 'url' in envlock.toml or use a catalog tool)\n", err)
 					failed = true
 					continue
 				}
@@ -98,6 +108,13 @@ platforms already present in the lockfile are preserved.`,
 
 			if err := os.Chmod(destPath, 0755); err != nil {
 				fmt.Printf("  Warning: could not set executable permission: %v\n", err)
+			}
+
+			// Expose the tool under its plain name so PATH resolution works.
+			linkPath := filepath.Join(storePath, name)
+			os.Remove(linkPath)
+			if err := os.Symlink(filepath.Base(destPath), linkPath); err != nil {
+				fmt.Printf("  Warning: could not create %s symlink: %v\n", name, err)
 			}
 
 			checksum, err := downloader.CalculateSHA256(destPath)

@@ -29,6 +29,7 @@ type ToolSpec struct {
 	Version   string
 	URL       string
 	SHA256    string
+	Ecosystem string // optional OSV ecosystem for `polyenv audit --vulns`
 	Platforms map[string]PlatformSpec
 }
 
@@ -47,6 +48,9 @@ func (t *ToolSpec) UnmarshalTOML(v interface{}) error {
 		}
 		if s, ok := v["sha256"].(string); ok {
 			t.SHA256 = s
+		}
+		if e, ok := v["ecosystem"].(string); ok {
+			t.Ecosystem = strings.TrimSpace(e)
 		}
 		if plats, ok := v["platforms"].(map[string]interface{}); ok {
 			t.Platforms = make(map[string]PlatformSpec, len(plats))

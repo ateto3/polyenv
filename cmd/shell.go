@@ -11,6 +11,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
+var isolateShell bool
+
 var shellCmd = &cobra.Command{
 	Use:   "shell",
 	Short: "Launch a subshell with the polyenv environment active",
@@ -46,7 +48,7 @@ var shellCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		if err := shell.LaunchShell(env); err != nil {
+		if err := shell.LaunchShell(env, isolateShell); err != nil {
 			fmt.Printf("Error launching shell: %v\n", err)
 			os.Exit(1)
 		}
@@ -54,5 +56,6 @@ var shellCmd = &cobra.Command{
 }
 
 func init() {
+	shellCmd.Flags().BoolVar(&isolateShell, "isolate", false, "launch the subshell inside Linux namespaces via bubblewrap (requires bwrap)")
 	rootCmd.AddCommand(shellCmd)
 }

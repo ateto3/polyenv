@@ -66,6 +66,58 @@ export DB_PASSWORD="hunter2"
 
 Las variables de `.env.local` tienen prioridad sobre las de `[env]` en `envlock.toml`.
 
+### Catálogo de herramientas
+
+`polyenv sync` resuelve las URLs automáticamente para las herramientas del catálogo integrado: `terraform`, `jq`, `kubectl`, `yq`, `fd`, `helm` y `node` (Linux/macOS, amd64/arm64). Basta declarar la versión:
+
+```toml
+[tools]
+kubectl = "1.30.0"
+helm = "3.16.4"
+```
+
+Para herramientas fuera del catálogo, declara `url`/`sha256` explícitos en el manifiesto.
+
+### Aislamiento con namespaces (Linux)
+
+En Linux puedes ejecutar el entorno dentro de *namespaces* reales usando [bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`). El filesystem del host se monta en solo lectura, `/tmp` es privado, el PID/IPC/UTS están aislados y `$HOME` apunta a un directorio sandbox dentro del store:
+
+```bash
+polyenv shell --isolate
+polyenv run --isolate -- terraform plan
+```
+
+Dentro del sandbox, `POLYENV_ISOLATED=1`. Ten en cuenta que las credenciales de tu `$HOME` real no están disponibles; copia lo que necesites en `~/.polyenv/store/.home`.
+
+### Auditoría e integridad
+
+```bash
+polyenv audit          # verifica SHA-256 de cada binario contra envlock.lock
+polyenv audit --vulns  # además consulta OSV para herramientas con 'ecosystem'
+```
+
+Para que `--vulns` funcione, declara el ecosistema OSV de la herramienta en el manifiesto:
+
+```toml
+[tools.mytool]
+version = "1.0.0"
+ecosystem = "Go"   # u "npm", "PyPI", etc.
+```
+
+### GitHub Action
+
+El repositorio incluye una acción compuesta en [`action/`](./action/action.yml) para usar polyenv en CI/CD:
+
+```yaml
+- uses: abazo/polyenv/action@v1
+  with:
+    version: latest      # release de polyenv a instalar
+    command: terraform plan   # opcional: ejecuta dentro del entorno
+    audit: "true"        # opcional: corre 'polyenv audit' tras sync
+```
+
+La acción instala el binario de polyenv, ejecuta `polyenv sync` sobre tu `envlock.toml` y, si se indica, `audit` o un comando dentro del entorno.
+
 ### Manifiesto avanzado
 
 Además de la forma simple (`jq = "1.7.1"`), las herramientas pueden declararse como tabla para fijar URL y checksum, con overrides por plataforma:
