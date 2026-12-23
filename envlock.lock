@@ -1,0 +1,13 @@
+[[entries]]
+  name = "jq"
+  version = "1.7.1"
+  url = "https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64"
+  checksum = "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5"
+  platform = "linux-amd64"
+
+[[entries]]
+  name = "terraform"
+  version = "1.9.0"
+  url = "https://releases.hashicorp.com/terraform/1.9.0/terraform_1.9.0_linux_amd64.zip"
+  checksum = "45917b05302aa843b46037a38eee31feeb350ee443680f04cc203f547c390783"
+  platform = "linux-amd64"

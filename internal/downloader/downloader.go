@@ -36,9 +36,14 @@ func EnsureStoreDir() (string, error) {
 	return storePath, nil
 }
 
-func GetToolURL(name, version string) (string, error) {
-	platform := runtime.GOOS + "-" + runtime.GOARCH
+// CurrentPlatform returns the polyenv platform identifier (e.g. "linux-amd64").
+func CurrentPlatform() string {
+	return runtime.GOOS + "-" + runtime.GOARCH
+}
 
+// GetToolURL resolves the download URL for a known tool on the given platform.
+// Returns an error for unknown tools or unsupported platforms.
+func GetToolURL(name, version, platform string) (string, error) {
 	switch name {
 	case "terraform":
 		switch platform {
@@ -67,7 +72,7 @@ func GetToolURL(name, version string) (string, error) {
 	return "", fmt.Errorf("unsupported tool or platform: %s on %s", name, platform)
 }
 
-func DownloadFile(url, destPath string) error {
+func DownloadFile(url, destPath, binName string) error {
 	resp, err := http.Get(url)
 	if err != nil {
 		return fmt.Errorf("failed to download: %w", err)
@@ -94,7 +99,7 @@ func DownloadFile(url, destPath string) error {
 	}
 
 	if strings.HasSuffix(url, ".zip") {
-		if err := unzipFile(tempPath, destPath); err != nil {
+		if err := unzipFile(tempPath, destPath, binName); err != nil {
 			os.Remove(tempPath)
 			return fmt.Errorf("failed to unzip: %w", err)
 		}
@@ -108,7 +113,7 @@ func DownloadFile(url, destPath string) error {
 	return nil
 }
 
-func unzipFile(zipPath, destPath string) error {
+func unzipFile(zipPath, destPath, binName string) error {
 	r, err := zip.OpenReader(zipPath)
 	if err != nil {
 		return err
@@ -120,7 +125,7 @@ func unzipFile(zipPath, destPath string) error {
 			continue
 		}
 
-		if !strings.HasPrefix(filepath.Base(f.Name), "terraform") {
+		if filepath.Base(f.Name) != binName {
 			continue
 		}
 

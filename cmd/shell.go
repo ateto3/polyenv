@@ -5,7 +5,9 @@ import (
 	"os"
 
 	"github.com/abazo/polyenv/internal/config"
+	"github.com/abazo/polyenv/internal/downloader"
 	"github.com/abazo/polyenv/internal/shell"
+	"github.com/abazo/polyenv/internal/verify"
 	"github.com/spf13/cobra"
 )
 
@@ -27,7 +29,24 @@ var shellCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		if err := shell.LaunchShell(cfg, lock); err != nil {
+		storePath, err := downloader.GetStorePath()
+		if err != nil {
+			fmt.Printf("Error getting store path: %v\n", err)
+			os.Exit(1)
+		}
+
+		if err := verify.VerifyEnvironment(cfg, lock, storePath); err != nil {
+			fmt.Printf("Environment out of sync: %v\n", err)
+			os.Exit(1)
+		}
+
+		env, err := shell.MergeEnv(cfg)
+		if err != nil {
+			fmt.Printf("Error loading environment: %v\n", err)
+			os.Exit(1)
+		}
+
+		if err := shell.LaunchShell(env); err != nil {
 			fmt.Printf("Error launching shell: %v\n", err)
 			os.Exit(1)
 		}

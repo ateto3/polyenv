@@ -17,11 +17,11 @@ El objetivo es tener un binario funcional en Go capaz de gestionar el ciclo de v
 
 Mejorar la experiencia de uso y asegurar que los entornos sean idénticos en distintas máquinas.
 
-* \[ \] Generación y validación automática de `envlock.lock`.
-* \[ \] Soporte multi-arquitectura (Linux/macOS, `amd64`/`arm64`) en el manifiesto y el lockfile.
-* \[ \] Comando `polyenv run -- <comando>` para ejecutar tareas puntuales dentro del entorno sin abrir una shell interactiva.
-* \[ \] Indicador visual en el prompt de la terminal (ej. `(polyenv) $ `) cuando el entorno está activo.
-* \[ \] Gestión básica de secretos (lectura desde archivos `.env.local` excluidos de Git).
+* [x] Generación y validación automática de `envlock.lock`.
+* [x] Soporte multi-arquitectura (Linux/macOS, `amd64`/`arm64`) en el manifiesto y el lockfile.
+* [x] Comando `polyenv run -- <comando>` para ejecutar tareas puntuales dentro del entorno sin abrir una shell interactiva.
+* [x] Indicador visual en el prompt de la terminal (ej. `(polyenv) $ `) cuando el entorno está activo.
+* [x] Gestión básica de secretos (lectura desde archivos `.env.local` excluidos de Git).
 
 ## Fase 3: Aislamiento avanzado y Ecosistema
 

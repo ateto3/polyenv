@@ -25,10 +25,9 @@ go.work
 .DS_Store
 Thumbs.db
 
-# Project specific
-envlock.toml
-envlock.lock
-test.sh
+# Local secrets (never commit)
+.env.local
+.env.*.local
 
-# Store
+# Local polyenv store
 .polyenv/

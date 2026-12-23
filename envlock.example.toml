@@ -1,0 +1,31 @@
+# polyenv configuration
+# Copy this file to envlock.toml and adjust it to your project.
+
+[env]
+# Non-secret environment variables injected into the environment.
+APP_ENV = "development"
+LOG_LEVEL = "info"
+
+[tools]
+# Simple form: just a version. polyenv resolves the download URL
+# automatically for known tools (terraform, jq) on linux/darwin,
+# amd64/arm64.
+jq = "1.7.1"
+terraform = "1.9.0"
+
+# Extended form: pin the URL and/or the expected SHA-256 checksum,
+# useful for tools not in the built-in registry or private artifacts.
+#
+# [tools.mytool]
+# version = "1.0.0"
+# url = "https://example.com/mytool-linux-amd64"
+# sha256 = "0123abcd..."
+#
+# # Per-platform overrides (merged over the base spec):
+# [tools.mytool.platforms."linux-arm64"]
+# url = "https://example.com/mytool-linux-arm64"
+# sha256 = "..."
+#
+# [tools.mytool.platforms."darwin-arm64"]
+# url = "https://example.com/mytool-darwin-arm64"
+# sha256 = "..."

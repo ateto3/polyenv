@@ -8,42 +8,51 @@ import (
 	"strings"
 
 	"github.com/abazo/polyenv/internal/config"
+	"github.com/abazo/polyenv/internal/downloader"
 )
 
-const StoreDir = ".polyenv/store"
-
-func GetStorePath() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("failed to get home directory: %w", err)
+// MergeEnv overlays local secrets (.env.local) on top of manifest env vars.
+func MergeEnv(cfg *config.Config) (map[string]string, error) {
+	env := make(map[string]string, len(cfg.Env)+8)
+	for k, v := range cfg.Env {
+		env[k] = v
 	}
-	return filepath.Join(home, StoreDir), nil
+	local, err := config.LoadDotEnv(".env.local")
+	if err != nil {
+		return nil, err
+	}
+	for k, v := range local {
+		env[k] = v
+	}
+	return env, nil
 }
 
-func LaunchShell(cfg *config.Config, lock *config.LockFile) error {
-	storePath, err := GetStorePath()
+func LaunchShell(env map[string]string) error {
+	storePath, err := downloader.GetStorePath()
 	if err != nil {
 		return err
 	}
-
-	pathEntries := []string{storePath}
 
 	shellPath := os.Getenv("SHELL")
 	if shellPath == "" {
 		shellPath = "/bin/bash"
 	}
 
-	scriptPath := filepath.Join(storePath, "polyenv-wrapper.sh")
-	scriptContent := `#!/bin/bash
-export PATH="` + strings.Join(pathEntries, ":") + `:$PATH"
-export POLYENV_ACTIVE=1
-`
-	for key, value := range cfg.Env {
-		scriptContent += fmt.Sprintf("export %s=%q\n", key, value)
+	var b strings.Builder
+	b.WriteString("#!/bin/sh\n")
+	b.WriteString("export PATH=\"" + storePath + ":$PATH\"\n")
+	b.WriteString("export POLYENV_ACTIVE=1\n")
+	if _, ok := env["PS1"]; !ok {
+		b.WriteString("if [ -n \"$PS1\" ]; then export PS1=\"(polyenv) $PS1\"; else export PS1='(polyenv) \\u@\\h:\\w$ '; fi\n")
+		b.WriteString("if [ -n \"$PROMPT\" ]; then export PROMPT=\"(polyenv) $PROMPT\"; fi\n")
 	}
-	scriptContent += fmt.Sprintf("exec %s -i\n", shellPath)
+	for key, value := range env {
+		b.WriteString(fmt.Sprintf("export %s=%q\n", key, value))
+	}
+	b.WriteString(fmt.Sprintf("exec %s\n", shellPath))
 
-	if err := os.WriteFile(scriptPath, []byte(scriptContent), 0755); err != nil {
+	scriptPath := filepath.Join(storePath, "polyenv-wrapper.sh")
+	if err := os.WriteFile(scriptPath, []byte(b.String()), 0755); err != nil {
 		return fmt.Errorf("failed to create wrapper script: %w", err)
 	}
 

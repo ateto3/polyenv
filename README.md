@@ -37,7 +37,7 @@ Cuando un proyecto mezcla múltiples herramientas (por ejemplo, un binario de Te
    polyenv sync
    ```
 
-   Descargará los binarios en `~/.polyenv/store`, verificará sus firmas y generará `envlock.lock`.
+   Descargará los binarios en `~/.polyenv/store`, verificará sus firmas SHA-256 y generará/actualizará `envlock.lock`.
 
 4. **Activa el subshell aislado:**
 
@@ -45,7 +45,42 @@ Cuando un proyecto mezcla múltiples herramientas (por ejemplo, un binario de Te
    polyenv shell
    ```
 
-   Para salir del entorno, simplemente ejecuta `exit`.
+   Para salir del entorno, simplemente ejecuta `exit`. El prompt mostrará el indicador `(polyenv)` mientras el entorno esté activo.
+
+5. **O ejecuta comandos puntuales sin abrir una shell:**
+
+   ```bash
+   polyenv run -- terraform plan
+   polyenv run -- jq '.foo' file.json
+   ```
+
+### Secretos locales
+
+Crea un archivo `.env.local` (excluido de Git) en la raíz del proyecto para inyectar secretos y overrides que no deben commitearse:
+
+```bash
+# .env.local
+API_TOKEN="super-secret"
+export DB_PASSWORD="hunter2"
+```
+
+Las variables de `.env.local` tienen prioridad sobre las de `[env]` en `envlock.toml`.
+
+### Manifiesto avanzado
+
+Además de la forma simple (`jq = "1.7.1"`), las herramientas pueden declararse como tabla para fijar URL y checksum, con overrides por plataforma:
+
+```toml
+[tools.mytool]
+version = "1.0.0"
+sha256 = "..."
+
+[tools.mytool.platforms."linux-arm64"]
+url = "https://example.com/mytool-linux-arm64"
+sha256 = "..."
+```
+
+Consulta `envlock.example.toml` para más ejemplos.
 
 ## Arquitectura básica
 

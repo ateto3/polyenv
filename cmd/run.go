@@ -8,6 +8,8 @@ import (
 
 	"github.com/abazo/polyenv/internal/config"
 	"github.com/abazo/polyenv/internal/downloader"
+	"github.com/abazo/polyenv/internal/shell"
+	"github.com/abazo/polyenv/internal/verify"
 	"github.com/spf13/cobra"
 )
 
@@ -28,7 +30,7 @@ var runCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		_, err = config.LoadLockFile("envlock.lock")
+		lock, err := config.LoadLockFile("envlock.lock")
 		if err != nil {
 			fmt.Printf("Error loading lock file: %v\n", err)
 			fmt.Printf("Run 'polyenv sync' first to download tools and generate lockfile.\n")
@@ -41,14 +43,21 @@ var runCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		currentPath := os.Getenv("PATH")
-		newPath := storePath + ":" + currentPath
+		if err := verify.VerifyEnvironment(cfg, lock, storePath); err != nil {
+			fmt.Printf("Environment out of sync: %v\n", err)
+			os.Exit(1)
+		}
+
+		envMap, err := shell.MergeEnv(cfg)
+		if err != nil {
+			fmt.Printf("Error loading environment: %v\n", err)
+			os.Exit(1)
+		}
 
 		env := os.Environ()
-		env = append(env, fmt.Sprintf("PATH=%s", newPath))
+		env = append(env, fmt.Sprintf("PATH=%s:%s", storePath, os.Getenv("PATH")))
 		env = append(env, "POLYENV_ACTIVE=1")
-
-		for key, value := range cfg.Env {
+		for key, value := range envMap {
 			env = append(env, fmt.Sprintf("%s=%s", key, value))
 		}
 

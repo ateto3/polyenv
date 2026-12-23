@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,7 +16,9 @@ import (
 var syncCmd = &cobra.Command{
 	Use:   "sync",
 	Short: "Download tools and generate lockfile",
-	Long:  `Download all tools defined in envlock.toml, verify their checksums, and generate envlock.lock.`,
+	Long: `Download all tools defined in envlock.toml for the current platform,
+verify their checksums, and update envlock.lock. Entries for other
+platforms already present in the lockfile are preserved.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		cfg, err := config.LoadConfig("envlock.toml")
 		if err != nil {
@@ -29,58 +33,99 @@ var syncCmd = &cobra.Command{
 		}
 
 		platform := runtime.GOOS + "-" + runtime.GOARCH
-		lockFile := &config.LockFile{}
 
-		for name, version := range cfg.Tools {
-			fmt.Printf("Processing %s@%s...\n", name, version)
+		// Load existing lockfile so entries for other platforms are preserved.
+		lockFile, err := config.LoadLockFile("envlock.lock")
+		if err != nil {
+			var pathErr *fs.PathError
+			if errors.As(err, &pathErr) && errors.Is(pathErr.Err, fs.ErrNotExist) {
+				lockFile = &config.LockFile{}
+			} else {
+				fmt.Printf("Error loading lock file: %v\n", err)
+				os.Exit(1)
+			}
+		}
+		lockFile.RemovePlatform(platform)
 
-			url, err := downloader.GetToolURL(name, version)
-			if err != nil {
-				fmt.Printf("  Error: %v\n", err)
+		failed := false
+		for name, tool := range cfg.Tools {
+			if tool == nil {
+				continue
+			}
+			spec := tool.ForPlatform(platform)
+			fmt.Printf("Processing %s@%s (%s)...\n", name, spec.Version, platform)
+
+			if spec.Version == "" {
+				fmt.Printf("  Error: no version specified\n")
+				failed = true
 				continue
 			}
 
-			binName := name + "-" + version
-			destPath := filepath.Join(storePath, binName)
-			namePath := filepath.Join(storePath, name)
-
-			if _, err := os.Stat(destPath); err == nil {
-				fmt.Printf("  Already downloaded\n")
-			} else {
-				fmt.Printf("  Downloading from %s\n", url)
-				if err := downloader.DownloadFile(url, destPath); err != nil {
-					fmt.Printf("  Error downloading: %v\n", err)
+			url := spec.URL
+			if url == "" {
+				var err error
+				url, err = downloader.GetToolURL(name, spec.Version, platform)
+				if err != nil {
+					fmt.Printf("  Error: %v (declare 'url' in envlock.toml to use a custom source)\n", err)
+					failed = true
 					continue
 				}
 			}
 
-			checksum, err := downloader.CalculateSHA256(destPath)
-			if err != nil {
-				fmt.Printf("  Error calculating checksum: %v\n", err)
-				continue
+			destPath := filepath.Join(storePath, name+"-"+spec.Version)
+
+			// Reuse the cached binary only if it still matches the expected checksum.
+			cached := false
+			if _, err := os.Stat(destPath); err == nil {
+				if sum, err := downloader.CalculateSHA256(destPath); err == nil &&
+					(spec.SHA256 == "" || sum == spec.SHA256) {
+					cached = true
+				} else {
+					os.Remove(destPath)
+				}
+			}
+
+			if cached {
+				fmt.Printf("  Already downloaded\n")
+			} else {
+				fmt.Printf("  Downloading from %s\n", url)
+				if err := downloader.DownloadFile(url, destPath, name); err != nil {
+					fmt.Printf("  Error downloading: %v\n", err)
+					failed = true
+					continue
+				}
 			}
 
 			if err := os.Chmod(destPath, 0755); err != nil {
 				fmt.Printf("  Warning: could not set executable permission: %v\n", err)
 			}
 
-			if err := os.RemoveAll(namePath); err != nil {
-				fmt.Printf("  Warning: could not remove old symlink: %v\n", err)
+			checksum, err := downloader.CalculateSHA256(destPath)
+			if err != nil {
+				fmt.Printf("  Error calculating checksum: %v\n", err)
+				failed = true
+				continue
 			}
 
-			if err := os.Symlink(destPath, namePath); err != nil {
-				fmt.Printf("  Warning: could not create symlink: %v\n", err)
+			if spec.SHA256 != "" && checksum != spec.SHA256 {
+				fmt.Printf("  Error: checksum mismatch — expected %s, got %s\n", spec.SHA256, checksum)
+				failed = true
+				continue
 			}
 
-			lockFile.Entries = append(lockFile.Entries, config.LockEntry{
+			lockFile.Upsert(config.LockEntry{
 				Name:     name,
-				Version:  version,
+				Version:  spec.Version,
 				URL:      url,
 				Checksum: checksum,
 				Platform: platform,
 			})
 
 			fmt.Printf("  Checksum: %s\n", checksum)
+		}
+
+		if failed {
+			os.Exit(1)
 		}
 
 		if err := config.SaveLockFile("envlock.lock", lockFile); err != nil {

@@ -3,13 +3,98 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 )
 
+// PlatformSpec holds per-platform overrides for a tool.
+type PlatformSpec struct {
+	URL    string `toml:"url"`
+	SHA256 string `toml:"sha256"`
+}
+
+// ToolSpec describes a tool in the manifest. It can be declared either as a
+// plain version string (`jq = "1.7.1"`) or as a table:
+//
+//	[tools.jq]
+//	version = "1.7.1"
+//	url = "https://example.com/jq"        # optional, overrides auto-resolution
+//	sha256 = "..."                        # optional, verified after download
+//
+//	[tools.jq.platforms."linux-arm64"]
+//	url = "..."
+//	sha256 = "..."
+type ToolSpec struct {
+	Version   string
+	URL       string
+	SHA256    string
+	Platforms map[string]PlatformSpec
+}
+
+// UnmarshalTOML accepts either a string (version only) or a table.
+func (t *ToolSpec) UnmarshalTOML(v interface{}) error {
+	switch v := v.(type) {
+	case string:
+		t.Version = strings.TrimSpace(v)
+		return nil
+	case map[string]interface{}:
+		if ver, ok := v["version"].(string); ok {
+			t.Version = strings.TrimSpace(ver)
+		}
+		if u, ok := v["url"].(string); ok {
+			t.URL = u
+		}
+		if s, ok := v["sha256"].(string); ok {
+			t.SHA256 = s
+		}
+		if plats, ok := v["platforms"].(map[string]interface{}); ok {
+			t.Platforms = make(map[string]PlatformSpec, len(plats))
+			for p, pv := range plats {
+				pm, ok := pv.(map[string]interface{})
+				if !ok {
+					return fmt.Errorf("invalid platform spec for %q", p)
+				}
+				var ps PlatformSpec
+				if u, ok := pm["url"].(string); ok {
+					ps.URL = u
+				}
+				if s, ok := pm["sha256"].(string); ok {
+					ps.SHA256 = s
+				}
+				t.Platforms[p] = ps
+			}
+		}
+		return nil
+	default:
+		return fmt.Errorf("invalid tool spec of type %T", v)
+	}
+}
+
+// ResolvedSpec is the effective configuration for one platform.
+type ResolvedSpec struct {
+	Version string
+	URL     string
+	SHA256  string
+}
+
+// ForPlatform merges the base spec with the platform-specific overrides.
+func (t *ToolSpec) ForPlatform(platform string) ResolvedSpec {
+	spec := ResolvedSpec{Version: t.Version, URL: t.URL, SHA256: t.SHA256}
+	if p, ok := t.Platforms[platform]; ok {
+		if p.URL != "" {
+			spec.URL = p.URL
+		}
+		if p.SHA256 != "" {
+			spec.SHA256 = p.SHA256
+		}
+	}
+	return spec
+}
+
 type Config struct {
-	Env   map[string]string `toml:"env"`
-	Tools map[string]string `toml:"tools"`
+	Env   map[string]string    `toml:"env"`
+	Tools map[string]*ToolSpec `toml:"tools"`
 }
 
 type LockEntry struct {
@@ -22,6 +107,29 @@ type LockEntry struct {
 
 type LockFile struct {
 	Entries []LockEntry `toml:"entries"`
+}
+
+// Upsert adds or replaces the lock entry for a (name, platform) pair,
+// allowing lockfiles to accumulate entries across machines/architectures.
+func (l *LockFile) Upsert(e LockEntry) {
+	for i := range l.Entries {
+		if l.Entries[i].Name == e.Name && l.Entries[i].Platform == e.Platform {
+			l.Entries[i] = e
+			return
+		}
+	}
+	l.Entries = append(l.Entries, e)
+}
+
+// RemovePlatform drops all entries for a platform (used before re-syncing).
+func (l *LockFile) RemovePlatform(platform string) {
+	out := l.Entries[:0]
+	for _, e := range l.Entries {
+		if e.Platform != platform {
+			out = append(out, e)
+		}
+	}
+	l.Entries = out
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -63,4 +171,37 @@ func SaveLockFile(path string, lock *LockFile) error {
 	}
 
 	return nil
+}
+
+// LoadDotEnv parses a .env-style file (KEY=VALUE lines, '#' comments,
+// optional 'export ' prefix and optional quotes). Missing files are not
+// an error. Later keys override earlier ones.
+func LoadDotEnv(path string) (map[string]string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("failed to read env file: %w", err)
+	}
+
+	env := make(map[string]string)
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.TrimPrefix(line, "export ")
+		idx := strings.Index(line, "=")
+		if idx <= 0 {
+			continue
+		}
+		key := strings.TrimSpace(line[:idx])
+		value := strings.TrimSpace(line[idx+1:])
+		value = strings.Trim(value, `"'`)
+		if key != "" {
+			env[key] = value
+		}
+	}
+	return env, nil
 }
