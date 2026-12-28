@@ -1,83 +1,83 @@
-# Roadmap de polyenv
+# polyenv Roadmap
 
-Este documento define las fases de desarrollo para llevar **polyenv** desde un prototipo funcional hasta una herramienta lista para producción en entornos locales y de CI/CD.
+This document defines the development phases for taking **polyenv** from a working prototype to a production-ready tool for local and CI/CD environments.
 
-## Fase 1: MVP (Núcleo y gestión básica)
+## Phase 1: MVP (Core and Basic Management)
 
-El objetivo es tener un binario funcional en Go capaz de gestionar el ciclo de vida básico de un entorno.
+The goal is to deliver a functional Go binary capable of managing the basic lifecycle of an environment.
 
-* [x] Estructura inicial del CLI en Go (usando `cobra` o la librería estándar `flag`).
-* [x] Parser del archivo de configuración `envlock.toml`.
-* [x] Comando `polyenv init` para generar una plantilla base.
-* [x] Comando `polyenv sync` con descarga de binarios desde URLs directas a `~/.polyenv/store`.
-* [x] Verificación de checksums SHA-256 durante la descarga.
-* [x] Comando `polyenv shell` que lance un *subshell* (`bash`/`zsh`) con el `PATH` modificado y las variables del manifiesto inyectadas.
+* [x] Initial Go CLI structure (using `cobra` or the standard `flag` package).
+* [x] Parser for the `envlock.toml` configuration file.
+* [x] `polyenv init` command to generate a base template.
+* [x] `polyenv sync` command to download binaries from direct URLs into `~/.polyenv/store`.
+* [x] SHA-256 checksum verification during download.
+* [x] `polyenv shell` command that launches a *subshell* (`bash`/`zsh`) with the modified `PATH` and manifest variables injected.
 
-## Fase 2: Reproducibilidad y UX
+## Phase 2: Reproducibility and UX
 
-Mejorar la experiencia de uso y asegurar que los entornos sean idénticos en distintas máquinas.
+Improve the user experience and ensure environments are identical across different machines.
 
-* [x] Generación y validación automática de `envlock.lock`.
-* [x] Soporte multi-arquitectura (Linux/macOS, `amd64`/`arm64`) en el manifiesto y el lockfile.
-* [x] Comando `polyenv run -- <comando>` para ejecutar tareas puntuales dentro del entorno sin abrir una shell interactiva.
-* [x] Indicador visual en el prompt de la terminal (ej. `(polyenv) $ `) cuando el entorno está activo.
-* [x] Gestión básica de secretos (lectura desde archivos `.env.local` excluidos de Git).
+* [x] Automatic generation and validation of `envlock.lock`.
+* [x] Multi-architecture support (Linux/macOS, `amd64`/`arm64`) in the manifest and lockfile.
+* [x] `polyenv run -- <command>` command to run one-off tasks inside the environment without opening an interactive shell.
+* [x] Visual indicator in the terminal prompt (for example, `(polyenv) $ `) when the environment is active.
+* [x] Basic secrets management (reading Git-excluded `.env.local` files).
 
-## Fase 3: Aislamiento avanzado y Ecosistema
+## Phase 3: Advanced Isolation and Ecosystem
 
-Dar el salto hacia la seguridad, auditoría y facilidad de adopción en equipos.
+Move toward stronger security, auditing, and easier team adoption.
 
-* [x] Aislamiento real en Linux mediante *namespaces* opcionales (evitar acceso a binarios fuera del entorno).
-* [x] Registro/catálogo comunitario de recetas para herramientas populares (evitando escribir URLs manuales).
-* [x] Acción oficial de GitHub (`polyenv-action`) para integrar entornos en CI/CD en segundos.
-* [x] Comando `polyenv audit` para verificar que los binarios locales no han sido alterados y comprobar si hay vulnerabilidades conocidas.
+* [x] Real Linux isolation through optional *namespaces* (preventing access to binaries outside the environment).
+* [x] Community-maintained recipe registry/catalog for popular tools (avoiding manual URL entry).
+* [x] Official GitHub Action (`polyenv-action`) for integrating environments into CI/CD in seconds.
+* [x] `polyenv audit` command to verify that local binaries have not been modified and check for known vulnerabilities.
 
-## Fase 4: Cobertura de lenguajes y gestores de paquetes
+## Phase 4: Language and Package Manager Coverage
 
-Ampliar el alcance más allá de las herramientas CLI para convertir a polyenv en un gestor de entornos polyglot completo, compitiendo con soluciones como mise o asdf.
+Expand beyond CLI tools to turn polyenv into a complete polyglot environment manager, competing with solutions such as mise or asdf.
 
-* [] Soporte nativo para runtimes de lenguajes: Integrar la resolución automática de versiones para Python, Ruby, Go, Rust, Java, etc., con plugins o backends dedicados (similar al enfoque de mise con plugins de asdf).
+* [ ] Native language runtime support: integrate automatic version resolution for Python, Ruby, Go, Rust, Java, and others through dedicated plugins or backends (similar to mise's approach with asdf plugins).
 
-* [] Compatibilidad con archivos de versión existentes: Leer y respetar archivos como .python-version, .ruby-version, .node-version, go.mod, rust-toolchain.toml para facilitar la adopción sin migraciones forzadas.
+* [ ] Compatibility with existing version files: read and respect files such as `.python-version`, `.ruby-version`, `.node-version`, `go.mod`, and `rust-toolchain.toml` to ease adoption without forced migrations.
 
-* [] Integración con gestores de paquetes por lenguaje: Permitir que polyenv coordine la instalación de dependencias (por ejemplo, invocar pip, npm, cargo dentro del entorno aislado) y que las versiones de estas dependencias se reflejen en el lockfile para una reproducibilidad total.
+* [ ] Language-specific package manager integration: allow polyenv to coordinate dependency installation (for example, invoking pip, npm, or cargo inside the isolated environment) and record those dependency versions in the lockfile for complete reproducibility.
 
-* [] Expansión del catálogo integrado: Añadir soporte para un conjunto mucho más amplio de herramientas CLI populares (por ejemplo, awscli, gcloud, docker, kubectl, helm, terraform, jq, yq, fd, ripgrep, bat, etc.) con URLs de descarga y checksums gestionados automáticamente.
+* [ ] Built-in catalog expansion: add support for a much broader set of popular CLI tools (for example, awscli, gcloud, Docker, kubectl, Helm, Terraform, jq, yq, fd, ripgrep, and bat) with download URLs and checksums managed automatically.
 
-## Fase 5: Ecosistema, extensibilidad y comunidad
+## Phase 5: Ecosystem, Extensibility, and Community
 
-Consolidar polyenv como una plataforma extensible y sostenible por la comunidad.
+Establish polyenv as an extensible, sustainable community platform.
 
-* [] Sistema de plugins oficial: Definir una API clara para que la comunidad contribuya plugins que añadan soporte para nuevos lenguajes, herramientas o backends de instalación (similar al ecosistema de plugins de asdf).
+* [ ] Official plugin system: define a clear API that lets the community contribute plugins for new languages, tools, or installation backends (similar to the asdf plugin ecosystem).
 
-* [] Registro centralizado de plugins/recetas: Un repositorio o índice gestionado por la comunidad donde los usuarios puedan descubrir, instalar y actualizar plugins de forma sencilla.
+* [ ] Centralized plugin and recipe registry: a community-managed repository or index where users can discover, install, and update plugins easily.
 
-* [] Documentación completa y guías de migración: Publicar documentación detallada para usuarios y desarrolladores de plugins, incluyendo guías para migrar desde asdf, mise, nvm, pyenv y otros gestores.
+* [ ] Complete documentation and migration guides: publish detailed documentation for users and plugin developers, including guides for migrating from asdf, mise, nvm, pyenv, and other managers.
 
-* [] Programa de pruebas de integración con CI de terceros: Añadir workflows de ejemplo y plantillas para GitHub Actions, GitLab CI, CircleCI, etc., que demuestren cómo usar polyenv en pipelines reales.
+* [ ] Third-party CI integration testing program: add example workflows and templates for GitHub Actions, GitLab CI, CircleCI, and others that demonstrate how to use polyenv in real pipelines.
 
-## Fase 6: Madurez, rendimiento y experiencia de producción
+## Phase 6: Production Maturity, Performance, and Experience
 
-Optimizar el rendimiento, la fiabilidad y la seguridad para entornos de producción a gran escala.
+Optimize performance, reliability, and security for large-scale production environments.
 
-* [] Optimización del rendimiento: Reducir el tiempo de polyenv sync y polyenv shell mediante descargas paralelas, caché inteligente de binarios y compresión de artefactos.
+* [ ] Performance optimization: reduce `polyenv sync` and `polyenv shell` execution time through parallel downloads, intelligent binary caching, and artifact compression.
 
-* [] Soporte completo para Windows: Añadir compatibilidad nativa con Windows (actualmente el aislamiento con bubblewrap es solo para Linux) mediante el uso de mecanismos equivalentes como Job Objects o Windows Sandbox.
+* [ ] Full Windows support: add native Windows compatibility (bubblewrap isolation is currently Linux-only) using equivalent mechanisms such as Job Objects or Windows Sandbox.
 
-* [] Endurecimiento de la seguridad: Integrar verificación de firmas GPG/PGP además de SHA-256, y permitir políticas de seguridad configurables (por ejemplo, bloquear la instalación de herramientas con vulnerabilidades críticas detectadas por OSV).
+* [ ] Security hardening: integrate GPG/PGP signature verification in addition to SHA-256 and allow configurable security policies (for example, blocking installation of tools with critical vulnerabilities detected by OSV).
 
-* [] Auditoría avanzada y generación de SBOM: Extender polyenv audit para generar un Software Bill of Materials (SBOM) del entorno, facilitando el cumplimiento de normativas de seguridad y la trazabilidad de dependencias.
+* [ ] Advanced auditing and SBOM generation: extend `polyenv audit` to generate a Software Bill of Materials (SBOM) for the environment, easing security compliance and dependency traceability.
 
-* [] Modo offline y espejos locales: Permitir la sincronización de entornos en entornos sin conexión a Internet mediante un repositorio local de binarios y manifiestos.
+* [ ] Offline mode and local mirrors: allow environment synchronization in internet-isolated environments through a local repository of binaries and manifests.
 
-## Fase 7: Integración profunda con el ciclo de vida de desarrollo
+## Phase 7: Deep Development Lifecycle Integration
 
-Convertir a polyenv en una pieza central del flujo de trabajo diario del desarrollador.
+Make polyenv a central part of the developer's daily workflow.
 
-* [] Integración con editores y IDEs: Desarrollar extensiones o protocolos (por ejemplo, LSP) para que editores como VS Code, Neovim o JetBrains detecten automáticamente el entorno polyenv activo y ajusten sus intérpretes y herramientas.
+* [ ] Editor and IDE integration: develop extensions or protocols (for example, LSP) so editors such as VS Code, Neovim, and JetBrains automatically detect the active polyenv environment and adjust their interpreters and tools.
 
-* [] Gestión de tareas y hooks: Añadir la capacidad de definir tareas personalizadas (similares a las de mise) y hooks que se ejecuten en momentos clave (por ejemplo, post-sync, pre-shell) para automatizar la configuración del entorno.
+* [ ] Task and hook management: add support for defining custom tasks (similar to mise tasks) and hooks that run at key points (for example, post-sync or pre-shell) to automate environment setup.
 
-* [] Entornos efímeros y reproducibles para CI: Ofrecer un modo --ephemeral que cree un entorno temporal desde cero (sin caché local) para garantizar que las pruebas de CI se ejecuten en un estado completamente limpio.
+* [ ] Ephemeral, reproducible CI environments: provide an `--ephemeral` mode that creates a temporary environment from scratch (without a local cache) to ensure CI tests run in a completely clean state.
 
-* [] Telemetría opt-in y métricas de uso: (Opcional y respetuoso con la privacidad) Recopilar métricas anónimas de uso para que los maintainers puedan priorizar características y detectar problemas de rendimiento.
+* [ ] Opt-in telemetry and usage metrics: (optional and privacy-respecting) collect anonymous usage metrics so maintainers can prioritize features and detect performance issues.
